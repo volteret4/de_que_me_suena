@@ -1,6 +1,6 @@
 # ¿De qué me suena?
 
-Juego web: suena un trozo de una canción y hay que acertar cuál es entre 4 opciones. Cuanto antes aciertes, más puntos.
+Juego web: suena un trozo de una canción y hay que acertar cuál es entre varias opciones (4 por defecto). Se puede instalar como app. Cuanto antes aciertes, más puntos.
 
 - **Canciones** (no hace falta cuenta salvo en la primera):
   - *Mis escuchas*: `user.getTopTracks` de Last.fm (semana, mes, 3/6/12 meses o todas) o `user.getWeeklyTrackChart` entre dos fechas.
@@ -38,10 +38,17 @@ Funcionamiento:
 
 ## Ajustes
 
-- **Partida**: por rondas o contrarreloj, número de rondas o tiempo total, tiempo por canción.
-- **Dificultad**: canciones en juego, distractores al azar o del mismo artista, carátulas en las opciones, inicio del trozo.
-- **Puntos**: penalización por fallo y premio según popularidad.
+- **Partida**: por rondas o contrarreloj, número de rondas o tiempo total, tiempo por canción, y si tras responder espera a «Siguiente» o sigue sola a los N segundos. En contrarreloj, segundos que suma acertar y que resta fallar o agotar el tiempo (como en la app Android).
+- **Dificultad**: canciones en juego, número de opciones (2–9; con más de 4 se ven en dos columnas compactas y se responde con las teclas 1–9), opciones falsas al azar o del mismo artista, carátulas en las opciones, inicio del trozo.
+- **Puntos**: penalización por fallo, bonus por racha (+10 % por cada acierto seguido, hasta ×2, como en la app) y premio según popularidad. Popularidad y racha juntas no pasan de ×2, que es lo que admiten las reglas del ranking.
 - **Fondo**: bandas de frecuencia u osciloscopio.
+- **App**: botón para instalarla (solo aparece si se puede y aún no está instalada).
+
+Los ajustes nuevos solo entran en la clave del récord y del ranking si no tienen el valor de siempre (4 opciones, sin racha, reloj sin sumas ni restas): así las tablas y los retos de antes siguen valiendo.
+
+## App (PWA)
+
+Se puede instalar como app (`manifest.webmanifest`, `sw.js`, iconos en `icons/`, los mismos que la app Android). La primera visita muestra una vez un aviso para instalarla: en Chrome/Edge con el botón del navegador, y en iOS o en otros navegadores de Android con los pasos a mano. Quien lo descarte la tiene luego en *Ajustes → App*. El service worker guarda solo la página y los iconos (la página va primero a la red, para que lleguen los cambios); canciones, fragmentos y carátulas siempre van por la red. Al cambiar `sw.js` sube `CACHE`.
 
 ## Probar en local
 

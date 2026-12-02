@@ -1,0 +1,19 @@
+{
+  "name": "¿De qué me suena?",
+  "short_name": "De qué me suena",
+  "description": "Suena un trozo de una canción: adivina cuál es.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#001c59",
+  "theme_color": "#001c59",
+  "categories": ["games", "music"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

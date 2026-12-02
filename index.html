@@ -3,12 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#001c59">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="De qué me suena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>¿De qué me suena?</title>
-<meta name="description" content="Suena un trozo de una canción (de tus escuchas de Last.fm, un estilo, un país, unos artistas o una lista de Deezer): adivina cuál es entre 4.">
+<meta name="description" content="Suena un trozo de una canción (de tus escuchas de Last.fm, un estilo, un país, unos artistas o una lista de Deezer): adivina cuál es entre varias opciones. Se puede instalar como app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5d84fd6c-0760-4a0c-a2d0-ffabb82179f5"></script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+<link rel="icon" href="icons/favicon-32.png" type="image/png">
 <style>
 :root{
   --bg:#001c59; --panel:#0a2a6b; --panel2:#1d3f87; --text:#f2f4fa; --muted:#a3b2d4;
@@ -58,6 +65,11 @@ p,h2,.result{text-wrap:pretty}
 .potential i{font-style:normal;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--panel2);color:var(--text);font-size:.8rem}
 .options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:420px){.options{grid-template-columns:1fr}}
+/* con más de 4 opciones: siempre dos columnas y botones más bajos */
+.options.many{grid-template-columns:1fr 1fr}
+.options.many .opt{min-height:52px;padding:9px 11px;font-size:.92rem}
+.options.many .opt.wc{grid-template-columns:44px 1fr;gap:9px;padding:6px 9px 6px 6px}
+.options.many .opt .th{width:44px;height:44px;border-radius:6px}
 .opt{background:var(--panel);color:var(--text);border:2px solid var(--panel2);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font:inherit;min-height:64px;transition:background .15s,border-color .15s,transform .05s}
 .opt:hover:not(:disabled){border-color:var(--accent)}
 .opt:active:not(:disabled){transform:scale(.98)}
@@ -197,6 +209,12 @@ details.settings summary span{float:right;color:var(--muted);font-weight:400;fon
 .srow:not(.ok) .m b{color:var(--bad)}
 .srow button{background:none;border:1px solid var(--panel2);color:var(--muted);border-radius:999px;width:30px;height:30px;cursor:pointer;margin-top:4px}
 .srow button:hover{color:var(--text);border-color:var(--accent)}
+.install{display:grid;gap:12px;justify-items:center;text-align:center}
+.install img{width:72px;height:72px;border-radius:50%;box-shadow:0 6px 24px #0008}
+.install h3{margin:0;font-size:1.15rem}
+.install p{margin:0;color:#d0d8ec;font-size:.95rem;text-wrap:pretty}
+.install .btn{margin:4px 0 0}
+.install ol{margin:0;padding-left:1.2em;text-align:left;color:#d0d8ec;font-size:.92rem;display:grid;gap:4px}
 footer{color:var(--muted);font-size:.8rem;padding:16px;text-align:center}
 footer a{color:var(--muted)}
 </style>
@@ -228,8 +246,8 @@ footer a{color:var(--muted)}
 <main>
   <section id="start" class="screen">
     <h2 class="brand">¿De qué me suena?</h2>
-    <p>Suena un trozo de una canción. Adivina cuál es entre 4 opciones.</p>
-    <p>Cuanto antes aciertes, más puntos. Teclas <b>1–4</b> para responder, <b>Enter</b> para seguir.</p>
+    <p>Suena un trozo de una canción. Adivina cuál es entre <span id="nOpts">4</span> opciones.</p>
+    <p>Cuanto antes aciertes, más puntos. Teclas <b>1–<span id="nKeys">4</span></b> para responder, <b>Enter</b> para seguir.</p>
     <div id="retoInfo" class="reto hidden">
       <p>🥊 <b id="retoWho"></b> te reta</p>
       <p id="retoTxt"></p>
@@ -310,8 +328,18 @@ footer a{color:var(--muted)}
           <label class="it" id="rowTotal"><span class="row">Tiempo total <b id="vTotal"></b></span>
             <input type="range" id="sTotal" min="30" max="600" step="15">
           </label>
+          <label class="it rowClock"><span class="row">Acertar suma al reloj <b id="vClockOk"></b></span>
+            <input type="range" id="sClockOk" min="0" max="15" step="1">
+          </label>
+          <label class="it rowClock"><span class="row">Fallar o agotar resta <b id="vClockBad"></b></span>
+            <input type="range" id="sClockBad" min="0" max="15" step="1">
+          </label>
           <label class="it"><span class="row">Tiempo por canción <b id="vRoundTime"></b></span>
             <input type="range" id="sRoundTime" min="3" max="30" step="1">
+          </label>
+          <label class="it"><span class="row">Tras responder <b id="vNext"></b></span>
+            <input type="range" id="sNext" min="0" max="10" step="1">
+            <span class="ends"><span>Espera a «Siguiente»</span><span>Sigue sola</span></span>
           </label>
         </section>
 
@@ -321,7 +349,10 @@ footer a{color:var(--muted)}
             <input type="range" id="sPool" min="20" max="500" step="10">
             <span class="ends"><span>Solo las más escuchadas</span><span>También las menos</span></span>
           </label>
-          <div class="it">Las otras 3 opciones
+          <label class="it"><span class="row">Opciones por canción <b id="vOptions"></b></span>
+            <input type="range" id="sOptions" min="2" max="9" step="1">
+          </label>
+          <div class="it">Las opciones falsas
             <div class="seg" id="diffSeg">
               <button data-v="easy">Al azar</button>
               <button data-v="hard">Del mismo artista</button>
@@ -346,6 +377,12 @@ footer a{color:var(--muted)}
           <label class="it"><span class="row">Si fallas o se acaba el tiempo <b id="vPenalty"></b></span>
             <input type="range" id="sPenalty" min="0" max="1000" step="50">
           </label>
+          <div class="it">Bonus por racha
+            <div class="seg" id="streakSeg">
+              <button data-v="no">No</button>
+              <button data-v="yes">Sí, +10 % por acierto seguido</button>
+            </div>
+          </div>
           <label class="it"><span class="row">Premio según popularidad <b id="vWeight"></b></span>
             <input type="range" id="sWeight" min="-100" max="100" step="10">
             <span class="ends"><span>← premia las raras</span><span>premia las conocidas →</span></span>
@@ -360,6 +397,12 @@ footer a{color:var(--muted)}
               <button data-v="scope">Osciloscopio</button>
             </div>
           </div>
+        </section>
+
+        <section class="grp hidden" id="appGrp">
+          <h3>App</h3>
+          <p class="hint">Instálala en el móvil o el ordenador: se abre a pantalla completa, sin la barra del navegador.</p>
+          <button class="btn" id="installBtn">📲 Instalar como app</button>
         </section>
       </div>
     </details>
@@ -408,7 +451,7 @@ footer a{color:var(--muted)}
     </div>
     <div class="gside">
     <div class="bar"><div id="bar"></div></div>
-    <div class="potential">Puntos en juego: <b id="potential">1000</b><i id="mult" class="hidden"></i></div>
+    <div class="potential">Puntos en juego: <b id="potential">1000</b><i id="mult" class="hidden"></i><i id="streakTag" class="hidden"></i></div>
     <div class="options" id="options"></div>
     <div class="result" id="result"></div>
     <button class="btn hidden" id="nextBtn">Siguiente</button>
@@ -441,7 +484,8 @@ footer a{color:var(--muted)}
 <script>
 const MAX_POINTS = 1000, MIN_POINTS = 100;
 const LASTFM_API_KEY = "de2f8bfff3ddd42fb7fc1c47ccfa945a";
-const DEFAULTS = { pool: 150, diff: "easy", covers: "yes", bg: "bars", start: "random", roundTime: 15, game: "rounds", rounds: 10, total: 120, penalty: 0, weight: 0 };
+const DEFAULTS = { pool: 150, diff: "easy", covers: "yes", bg: "bars", start: "random", roundTime: 15, game: "rounds", rounds: 10, total: 120, penalty: 0, weight: 0,
+  options: 4, streak: "no", clockOk: 0, clockBad: 0, next: 0 };
 const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 const $ = id => document.getElementById(id);
@@ -461,7 +505,7 @@ if (!store.get("dqms_v2")) { S.covers = "yes"; store.set("dqms_v2", "1"); }   //
 let pool = [], queue = [], round = 0, score = 0, played = [];
 let lfLabel = "", bestKey = "", playsUnit = "escuchas";
 let roundInfo = {};
-let current = null, startTime = 0, raf = 0, answered = true, clockLeft = 0, multiplier = 1, roundId = 0;
+let current = null, startTime = 0, raf = 0, answered = true, clockLeft = 0, multiplier = 1, roundId = 0, streak = 0, autoNext = 0;
 const audio = $("audio");
 
 /* ---------- Fondo: bandas de frecuencia u osciloscopio de lo que suena ---------- */
@@ -567,7 +611,7 @@ scopeResize();
 /* ---------- Ajustes ---------- */
 function weightLabel(w){ return w === 0 ? "neutral" : (w < 0 ? `menos escuchadas ×${(2 ** (-w / 100)).toFixed(1)}` : `más escuchadas ×${(2 ** (w / 100)).toFixed(1)}`); }
 function syncSettings(){
-  for (const [seg, key] of [["diffSeg", "diff"], ["coverSeg", "covers"], ["bgSeg", "bg"], ["startSeg", "start"], ["gameSeg", "game"]])
+  for (const [seg, key] of [["diffSeg", "diff"], ["coverSeg", "covers"], ["bgSeg", "bg"], ["startSeg", "start"], ["gameSeg", "game"], ["streakSeg", "streak"]])
     document.querySelectorAll(`#${seg} button`).forEach(b => b.classList.toggle("active", b.dataset.v === S[key]));
   $("sPool").value = S.pool; $("vPool").textContent = S.pool;
   $("sRoundTime").value = S.roundTime; $("vRoundTime").textContent = S.roundTime + " s";
@@ -575,16 +619,23 @@ function syncSettings(){
   $("sTotal").value = S.total; $("vTotal").textContent = fmtClock(S.total * 1000);
   $("sPenalty").value = S.penalty; $("vPenalty").textContent = S.penalty ? `−${S.penalty}` : "ninguna";
   $("sWeight").value = S.weight; $("vWeight").textContent = weightLabel(S.weight);
+  $("sOptions").value = S.options; $("vOptions").textContent = S.options;
+  $("nOpts").textContent = $("nKeys").textContent = S.options;
+  $("sNext").value = S.next; $("vNext").textContent = S.next ? `sigue a los ${S.next} s` : "espera";
+  $("sClockOk").value = S.clockOk; $("vClockOk").textContent = S.clockOk ? `+${S.clockOk} s` : "nada";
+  $("sClockBad").value = S.clockBad; $("vClockBad").textContent = S.clockBad ? `−${S.clockBad} s` : "nada";
+  document.querySelectorAll(".rowClock").forEach(r => r.classList.toggle("hidden", S.game !== "clock"));
   $("rowRounds").classList.toggle("hidden", S.game !== "rounds");
   $("rowTotal").classList.toggle("hidden", S.game !== "clock");
-  $("setSummary").textContent = `${S.roundTime} s · ${S.diff === "hard" ? "difícil" : "fácil"}${S.covers === "yes" ? " · carátulas" : ""} · ${S.game === "rounds" ? S.rounds + " rondas" : fmtClock(S.total * 1000)}`;
+  $("setSummary").textContent = `${S.roundTime} s · ${S.options} opciones · ${S.diff === "hard" ? "difícil" : "fácil"} · ${S.game === "rounds" ? S.rounds + " rondas" : fmtClock(S.total * 1000)}`;
   if (!reto) store.set("dqms_settings", JSON.stringify(S));   // los ajustes de un reto son prestados
   if (scope.bg !== S.bg) { scope.bg = S.bg; scope.peaks = null; scopeResize(); }
   showBest();
 }
 function bindSeg(id, key){ document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = e => { e.preventDefault(); S[key] = b.dataset.v; syncSettings(); }); }
 function bindRange(id, key){ $(id).oninput = () => { S[key] = +$(id).value; syncSettings(); }; }
-bindSeg("diffSeg", "diff"); bindSeg("coverSeg", "covers"); bindSeg("bgSeg", "bg"); bindSeg("startSeg", "start"); bindSeg("gameSeg", "game");
+bindSeg("diffSeg", "diff"); bindSeg("coverSeg", "covers"); bindSeg("bgSeg", "bg"); bindSeg("startSeg", "start"); bindSeg("gameSeg", "game"); bindSeg("streakSeg", "streak");
+bindRange("sOptions", "options"); bindRange("sNext", "next"); bindRange("sClockOk", "clockOk"); bindRange("sClockBad", "clockBad");
 bindRange("sPool", "pool"); bindRange("sRoundTime", "roundTime"); bindRange("sRounds", "rounds");
 bindRange("sTotal", "total"); bindRange("sPenalty", "penalty"); bindRange("sWeight", "weight");
 
@@ -639,7 +690,11 @@ function updateLabel(){
   }[src] || "";
   showBest();
 }
-function recordKey(){ return `dqms_best_${lfLabel}_${S.game}_${S.diff}${S.covers === "yes" ? "_covers" : ""}`; }
+function recordKey(){
+  const extra = (S.options !== 4 ? `_o${S.options}` : "") + (S.streak === "yes" ? "_racha" : "") +
+    (S.game === "clock" && (S.clockOk || S.clockBad) ? `_r${S.clockOk}-${S.clockBad}` : "");
+  return `dqms_best_${lfLabel}_${S.game}_${S.diff}${S.covers === "yes" ? "_covers" : ""}${extra}`;
+}
 function showBest(){
   rankSoon();
   if (!lfLabel) { $("best").textContent = ""; return; }
@@ -930,7 +985,7 @@ async function startClicked(){
     }
     const list = await loadTracks(S.pool);
     missing.push(...notFound);
-    if (list.length < 4) throw new Error(src === "user" ? "Ese usuario no tiene suficientes canciones escuchadas en ese periodo (mínimo 4)." : "Ahí hay muy pocas canciones (mínimo 4).");
+    if (list.length < S.options) throw new Error(src === "user" ? `Ese usuario no tiene suficientes canciones escuchadas en ese periodo (mínimo ${S.options}).` : `Ahí hay muy pocas canciones (mínimo ${S.options}).`);
     pool = list;
     btn.textContent = "Buscando fragmentos…";
     queue = shuffle([...pool]);
@@ -943,7 +998,7 @@ async function startClicked(){
     const usable = t => t.preview || !NOPREV.has(t.k);
     pool = pool.filter(usable);
     queue = queue.filter(usable);
-    if (pool.length < 4 || !ready) throw new Error("No encuentro fragmentos de suficientes canciones de esa lista.");
+    if (pool.length < S.options || !ready) throw new Error("No encuentro fragmentos de suficientes canciones de esa lista.");
     updateLabel();
     if (src === "user") store.set("dqms_lfuser", user);
     for (const [k, el] of [["tag", "tagIn"], ["geo", "geoIn"], ["artist", "artistIn"], ["dz", "dzIn"]]) store.set("dqms_" + k, $(el).value);
@@ -986,7 +1041,7 @@ function startGame(keepQueue = false){
   bestKey = recordKey();
   if (reto) queue = [...reto.rounds];
   else if (!keepQueue) queue = [];
-  current = null; round = 0; score = 0; played = [];
+  current = null; round = 0; score = 0; played = []; streak = 0;
   clockLeft = S.total * 1000;
   $("score").textContent = 0;
   $("ofTotal").classList.toggle("hidden", S.game !== "rounds");
@@ -999,15 +1054,19 @@ function startGame(keepQueue = false){
   nextRound();
 }
 
-const pointsAt = t => Math.round((MAX_POINTS - (MAX_POINTS - MIN_POINTS) * Math.min(1, t)) * multiplier);
+// racha como en la app: ×1,1 con el 2.º acierto seguido, ×1,2 con el 3.º… hasta ×2
+const streakMult = () => S.streak === "yes" ? 1 + 0.1 * Math.min(streak, 10) : 1;
+// popularidad y racha juntas no pasan de ×2: las reglas del ranking no admiten más de 2000 por acierto
+const pointsAt = t => Math.round((MAX_POINTS - (MAX_POINTS - MIN_POINTS) * Math.min(1, t)) * Math.min(2, multiplier * streakMult()));
 
 function distractors(t){
+  const n = S.options - 1;
   const others = pool.filter(x => x !== t && nk(clean(x.title)) !== nk(clean(t.title)));
-  let three = [];
-  if (S.diff === "hard") three = shuffle(others.filter(x => nk(x.artist) === nk(t.artist))).slice(0, 3);
-  const rest = shuffle(others.filter(x => !three.includes(x)));
-  while (three.length < 3 && rest.length) three.push(rest.shift());
-  return three;
+  let out = [];
+  if (S.diff === "hard") out = shuffle(others.filter(x => nk(x.artist) === nk(t.artist))).slice(0, n);
+  const rest = shuffle(others.filter(x => !out.includes(x)));
+  while (out.length < n && rest.length) out.push(rest.shift());
+  return out;
 }
 
 async function nextRound(){
@@ -1021,6 +1080,7 @@ async function nextRound(){
   $("cover").classList.remove("ok"); $("cover").removeAttribute("src");
   $("result").textContent = ""; $("result").className = "result";
   $("nextBtn").classList.add("hidden");
+  clearInterval(autoNext);
   $("bar").style.transform = "scaleX(1)";
   $("loading").textContent = "Cargando…"; $("loading").classList.remove("hidden");
   $("options").innerHTML = "";
@@ -1038,7 +1098,7 @@ async function nextRound(){
     t = nextTrack();
     if (await resolve(t)) break;
     pool = pool.filter(x => x !== t);
-    if (pool.length < 4) { $("loading").textContent = "Me quedé sin canciones con fragmento."; return endGame(); }
+    if (pool.length < S.options) { $("loading").textContent = "Me quedé sin canciones con fragmento."; return endGame(); }
   }
   if (me !== roundId) return;
   current = t;
@@ -1047,12 +1107,15 @@ async function nextRound(){
   multiplier = S.weight ? 2 ** ((S.weight / 100) * (1 - 2 * t.rank)) : 1;
   $("mult").classList.toggle("hidden", multiplier === 1);
   $("mult").textContent = `×${multiplier.toFixed(2)}`;
+  $("streakTag").classList.toggle("hidden", streakMult() === 1);
+  $("streakTag").textContent = `🔥 racha ×${streakMult().toFixed(1)}`;
   $("potential").textContent = pointsAt(0);
 
   const ds = rr ? rr.d : distractors(t);
   roundInfo = { d: ds, o: null, ri: rr ? rr.i : null };
   const opts = shuffle([t, ...ds]);
   const box = $("options");
+  box.classList.toggle("many", opts.length > 4);
   opts.forEach((o, i) => {
     const b = document.createElement("button");
     b.className = "opt" + (S.covers === "yes" ? " wc" : ""); b.disabled = true;
@@ -1083,7 +1146,7 @@ async function nextRound(){
     round--;
     if (!reto) {
       pool = pool.filter(x => x !== t);
-      if (pool.length < 4) return endGame();
+      if (pool.length < S.options) return endGame();
     }
     nextRound();
   };
@@ -1139,13 +1202,21 @@ function answer(btn, track){
   answered = true;
   cancelAnimationFrame(raf);
   const elapsed = Math.min(performance.now() - startTime, S.roundTime * 1000);
-  if (S.game === "clock") { clockLeft -= elapsed; $("clock").textContent = fmtClock(clockLeft); }
   const t = elapsed / (S.roundTime * 1000);
   const ok = track === current;
   const pts = ok ? pointsAt(t) : -S.penalty;
+  const sm = streakMult();
+  streak = ok ? streak + 1 : 0;
+  let delta = 0;
+  if (S.game === "clock") {
+    delta = ok ? S.clockOk : -S.clockBad;
+    clockLeft = Math.max(0, clockLeft - elapsed + delta * 1000);
+    $("clock").textContent = fmtClock(clockLeft);
+    $("clockStat").classList.toggle("low", clockLeft < 10000);
+  }
   score += pts;
   $("score").textContent = fmtNum(score);
-  played.push({ track: current, ok, pts, time: elapsed, timeout: !track, mult: multiplier, ...roundInfo });
+  played.push({ track: current, ok, pts, time: elapsed, timeout: !track, mult: Math.min(2, multiplier * (ok ? sm : 1)), ...roundInfo });
   // la canción sigue sonando al revelarla
   $("stage").classList.add("revealed");
   if ($("cover").getAttribute("src")) $("cover").classList.add("ok");
@@ -1159,17 +1230,29 @@ function answer(btn, track){
   const r = $("result");
   r.className = "result " + (ok ? "ok" : "bad");
   const pen = S.penalty ? ` (−${S.penalty})` : "";
-  r.textContent = ok ? `¡Correcto! +${fmtNum(pts)}` : `${track ? "No." : "¡Se acabó el tiempo!"} Era «${current.title}» de ${current.artist}${pen}`;
+  const dt = delta ? ` · ${delta > 0 ? "+" : "−"}${Math.abs(delta)} s` : "";
+  r.textContent = ok ? `¡Correcto! +${fmtNum(pts)}${streak > 1 && S.streak === "yes" ? ` · racha de ${streak}` : ""}${dt}` : `${track ? "No." : "¡Se acabó el tiempo!"} Era «${current.title}» de ${current.artist}${pen}${dt}`;
   const last = (S.game === "rounds" && round >= S.rounds) || (S.game === "clock" && clockLeft <= 0);
   const nb = $("nextBtn");
   nb.textContent = last ? "Ver resultado" : "Siguiente";
   nb.classList.remove("hidden");
   nb.focus();
+  // «Tras responder»: pasa sola a la siguiente con una cuenta atrás en el botón
+  if (S.next) {
+    const me = roundId, label = nb.textContent;
+    let left = S.next;
+    nb.textContent = `${label} · ${left}`;
+    autoNext = setInterval(() => {
+      if (me !== roundId) return clearInterval(autoNext);
+      if (--left <= 0) { clearInterval(autoNext); nextRound(); }
+      else nb.textContent = `${label} · ${left}`;
+    }, 1000);
+  }
 }
 
 let endAudio = null;
 function endGame(){
-  cancelAnimationFrame(raf); answered = true; roundId++;
+  cancelAnimationFrame(raf); clearInterval(autoNext); answered = true; roundId++;
   audio.pause(); audio.onended = audio.onerror = audio.onloadedmetadata = null;
   $("stage").classList.remove("playing");
   show("end");
@@ -1219,7 +1302,9 @@ $("nextBtn").onclick = nextRound;
 $("lfForm").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); startClicked(); } });
 document.addEventListener("keydown", e => {
   if (!$("game").classList.contains("hidden")) {
-    const n = /^Digit([1-4])$|^Numpad([1-4])$/.exec(e.code), key = e.key >= "1" && e.key <= "4" ? +e.key : (n ? +(n[1] || n[2]) : 0);
+    const opts = $("options").children.length || 4, n = /^Digit([1-9])$|^Numpad([1-9])$/.exec(e.code);
+    let key = e.key >= "1" && e.key <= "9" ? +e.key : (n ? +(n[1] || n[2]) : 0);
+    if (key > opts) key = 0;
     if (key) e.preventDefault();
     if (!answered && key) {
       const b = $("options").children[key - 1]; if (b && !b.disabled) b.click();
@@ -1233,10 +1318,17 @@ document.addEventListener("keydown", e => {
 
 /* ---------- Retos: la partida entera viaja en el enlace, sin base de datos ---------- */
 let reto = null, savedS = null;
+const DEFAULTS_RULES = { options: DEFAULTS.options, streak: DEFAULTS.streak, clockOk: DEFAULTS.clockOk, clockBad: DEFAULTS.clockBad };
 // ajustes que cambian la puntuación: un reto los fija y el ranking los separa
 const RULES = ["game", "rounds", "total", "roundTime", "diff", "covers", "start", "penalty", "weight"];
-const rulesOf = o => { const r = {}; for (const k of RULES) r[k] = o[k]; if (r.game === "rounds") delete r.total; else delete r.rounds; return r; };
-const rulesDesc = o => `${o.game === "rounds" ? o.rounds + " rondas" : "contrarreloj de " + fmtClock(o.total * 1000)} · ${o.roundTime} s · ${o.diff === "hard" ? "difícil" : "fácil"}${o.covers === "yes" ? " · carátulas" : ""}${o.penalty ? ` · −${o.penalty}` : ""}${o.weight ? " · premio " + weightLabel(o.weight) : ""}`;
+const RULES2 = ["options", "streak", "clockOk", "clockBad"];   // añadidos después: solo entran si no son los de por defecto
+const rulesOf = o => {
+  const r = {}; for (const k of RULES) r[k] = o[k];
+  for (const k of RULES2) if (o[k] !== undefined && o[k] !== DEFAULTS[k]) r[k] = o[k];
+  if (r.game === "rounds") { delete r.total; delete r.clockOk; delete r.clockBad; } else delete r.rounds;
+  return r;
+};
+const rulesDesc = o => `${o.game === "rounds" ? o.rounds + " rondas" : "contrarreloj de " + fmtClock(o.total * 1000)} · ${o.roundTime} s · ${o.diff === "hard" ? "difícil" : "fácil"}${o.covers === "yes" ? " · carátulas" : ""}${o.penalty ? ` · −${o.penalty}` : ""}${o.weight ? " · premio " + weightLabel(o.weight) : ""}${o.options && o.options !== 4 ? ` · ${o.options} opciones` : ""}${o.streak === "yes" ? " · racha" : ""}${o.clockOk || o.clockBad ? ` · reloj +${o.clockOk || 0}/−${o.clockBad || 0} s` : ""}`;
 const b64u = {
   enc: b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
   dec: s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)),
@@ -1266,7 +1358,8 @@ function srcDesc(){
 async function enterReto(r){
   if (!r || r.v !== 1 || !Array.isArray(r.r) || !r.r.length) throw new Error("reto");
   savedS = savedS || { ...S };
-  S = { ...savedS, ...rulesOf({ ...DEFAULTS, ...r.S }) };
+  S = { ...savedS, ...DEFAULTS_RULES, ...rulesOf({ ...DEFAULTS, ...r.S }) };
+  S.options = 1 + (r.r[0]?.d?.length || 3);   // en un reto las opciones vienen fijas en cada ronda
   // las mismas canciones como objetos únicos, para que sus fragmentos se busquen una sola vez
   const byK = new Map();
   const mk = (artist, title) => {
@@ -1477,6 +1570,61 @@ $("rkOutBtn").onclick = () => fb.A.signOut(fb.auth);
 $("rkName").onchange = () => rename().catch(e => alert("No se pudo cambiar el nombre: " + e.message));
 document.querySelectorAll("#rkPub button").forEach(b => b.onclick = e => { e.preventDefault(); setPublic(b.dataset.v === "1").catch(err => alert(err.message)); });
 
+/* ---------- App (PWA): se ofrece una vez al entrar; luego, desde Ajustes ---------- */
+const pwa = {
+  ev: null,
+  standalone: () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+  ios: /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+  android: /android/i.test(navigator.userAgent),
+};
+// se puede instalar con un botón (Chrome, Edge…) o, en iOS y en otros navegadores de Android, a mano desde su menú
+const canInstall = () => !pwa.standalone() && (pwa.ev || pwa.ios || pwa.android);
+function pwaUI(){ $("appGrp").classList.toggle("hidden", !canInstall()); }
+function installDialog(first){
+  return new Promise(done => {
+    const ov = document.createElement("div");
+    ov.className = "pick";
+    const how = pwa.ev ? "" : pwa.ios
+      ? `<ol><li>Toca <b>Compartir</b> <span aria-hidden="true">⎋</span> abajo (o arriba en el iPad).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li></ol>`
+      : `<ol><li>Abre el menú del navegador (⋮).</li><li>Elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.</li></ol>`;
+    ov.innerHTML = `<div class="pickbox install" role="dialog" aria-modal="true" aria-labelledby="instT">
+      <img src="icons/icon-192.png" alt=""><h3 id="instT">¿La instalas como app?</h3>
+      <p>Se abre a pantalla completa desde el escritorio del móvil, sin la barra del navegador, y arranca más rápido.</p>
+      ${how}
+      ${pwa.ev ? `<button class="btn prim" data-ok>Instalar</button>` : ""}
+      <button class="lnk" data-no>${pwa.ev ? "Ahora no" : "Entendido"}</button>
+      ${first ? `<p class="hint" style="font-size:.8rem;color:var(--muted)">Si cambias de idea, está en Ajustes → App.</p>` : ""}</div>`;
+    const close = v => { ov.remove(); removeEventListener("keydown", esc); done(v); };
+    const esc = e => { if (e.key === "Escape") close(false); };
+    ov.onclick = e => { if (e.target === ov) close(false); };
+    ov.querySelector("[data-no]").onclick = () => close(false);
+    const ok = ov.querySelector("[data-ok]");
+    if (ok) ok.onclick = async () => {
+      const ev = pwa.ev; pwa.ev = null;   // el aviso del navegador solo se puede usar una vez
+      ev.prompt();
+      const { outcome } = await ev.userChoice.catch(() => ({}));
+      close(outcome === "accepted");
+      pwaUI();
+    };
+    addEventListener("keydown", esc);
+    document.body.append(ov);
+    (ok || ov.querySelector("[data-no]")).focus();
+  });
+}
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); pwa.ev = e; pwaUI(); });
+addEventListener("appinstalled", () => { pwa.ev = null; pwaUI(); });
+$("installBtn").onclick = () => installDialog(false);
+// la primera vez, en la pantalla de inicio y sin molestar a quien viene de un reto
+function pwaFirstVisit(){
+  if (store.get("dqms_pwa_asked") || pwa.standalone()) return;
+  setTimeout(() => {
+    if (store.get("dqms_pwa_asked") || !canInstall() || $("start").classList.contains("hidden") || document.querySelector(".pick")) return;
+    store.set("dqms_pwa_asked", "1");
+    installDialog(true);
+  }, 2500);   // da tiempo a que Chrome mande «beforeinstallprompt»
+}
+if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
 (function init(){
   const q = new URLSearchParams(location.search);
   $("lfUser").value = q.get("user") || store.get("dqms_lfuser") || "";
@@ -1496,6 +1644,8 @@ document.querySelectorAll("#rkPub button").forEach(b => b.onclick = e => { e.pre
   show("start");
   if (q.get("reto")) unpack(q.get("reto")).then(enterReto).catch(() => { $("err").textContent = "Ese enlace de reto está roto o incompleto."; });
   placePanels();
+  pwaUI();
+  if (!q.get("reto")) pwaFirstVisit();
   if (fb.on) { $("rankBox").classList.remove("hidden"); document.body.classList.add("has-rank"); fbLoad().catch(e => { $("rkDesc").textContent = "No se pudo cargar el ranking: " + e.message; }); }
 })();
 </script>
