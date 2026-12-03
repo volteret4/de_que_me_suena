@@ -2,12 +2,12 @@
 
 Juego web: suena un trozo de una canción y hay que acertar cuál es entre varias opciones (4 por defecto). Se puede instalar como app. Cuanto antes aciertes, más puntos.
 
-- **Canciones** (no hace falta cuenta salvo en la primera):
-  - *Mis escuchas*: `user.getTopTracks` de Last.fm (semana, mes, 3/6/12 meses o todas) o `user.getWeeklyTrackChart` entre dos fechas.
-  - *Estilos*: `tag.getTopTracks` de una o varias etiquetas, mezcladas a partes iguales; si una etiqueta tiene pocas canciones, se completa con lo más escuchado de sus artistas principales (`tag.getTopArtists`).
-  - *Un país*: `geo.getTopTracks`.
-  - *Artistas*: `artist.getTopTracks` de uno o varios artistas, mezclados. Antes de jugar, cada entrada se busca con `artist.search` y se queda en un solo artista exacto. Si hay duda (otro artista que contiene el nombre es más escuchado, como «sabina» → Joaquín Sabina, o uno diez veces más escuchado sugiere una errata), se ofrecen las opciones con sus oyentes y un botón para saltar esa entrada.
-  - *Éxitos*: `chart.getTopTracks`, lo más escuchado en todo Last.fm.
+- **Canciones** (no hace falta clave de API: Last.fm la exige de pago desde diciembre de 2026):
+  - *Mis escuchas*: estadísticas de ListenBrainz (`stats/user/<u>/recordings`: semana, mes, 3/6/12 meses o todas) o, entre dos fechas, las escuchas (`user/<u>/listens`, hasta 10.000) contadas en el navegador. Quien use Last.fm puede importar su historial en listenbrainz.org.
+  - *Estilos*: hasta tres listas de los editores de Deezer que encajan con cada estilo, mezcladas; si no hay ninguna, grabaciones con esa etiqueta en MusicBrainz (`lb-radio/tags` + `metadata/recording` de ListenBrainz). Varios estilos se mezclan a partes iguales.
+  - *Un país*: la lista «Top <país>» de Deezer Charts.
+  - *Artistas*: las 100 más escuchadas de cada artista en Deezer (`artist/<id>/top`), mezcladas. Antes de jugar, cada entrada se busca en Deezer y se queda en un solo artista exacto. Si hay duda (otro artista que contiene el nombre tiene más fans, como «sabina» → Joaquín Sabina, o uno con diez veces más sugiere una errata), se ofrecen las opciones con sus fans y un botón para saltar esa entrada.
+  - *Éxitos*: el top mundial de Deezer (`chart/0/tracks`).
   - *Lista de Deezer*: cualquier lista pública por su enlace; trae los fragmentos incluidos.
 - **Audio**: fragmentos de 30 s de Deezer (JSONP) y, si no hay, de iTunes.
 - **Fondo**: bandas de frecuencia (por defecto) u osciloscopio con lo que suena (Web Audio `AnalyserNode` + canvas; Deezer e iTunes sirven los fragmentos con CORS).
