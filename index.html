@@ -365,6 +365,13 @@ footer a{color:var(--muted)}
               <button data-v="no">No</button>
             </div>
           </div>
+          <div class="it">En cada opción se ve
+            <div class="seg" id="showSeg">
+              <button data-v="title">Solo título</button>
+              <button data-v="both">Título y artista</button>
+              <button data-v="album">+ álbum</button>
+            </div>
+          </div>
           <div class="it">El trozo empieza
             <div class="seg" id="startSeg">
               <button data-v="begin">Al principio</button>
@@ -485,7 +492,7 @@ footer a{color:var(--muted)}
 <script>
 const MAX_POINTS = 1000, MIN_POINTS = 100;
 const DEFAULTS = { pool: 150, diff: "easy", covers: "yes", bg: "bars", start: "random", roundTime: 15, game: "rounds", rounds: 10, total: 120, penalty: 0, weight: 0,
-  options: 4, streak: "no", clockOk: 0, clockBad: 0, next: 0 };
+  options: 4, streak: "no", clockOk: 0, clockBad: 0, next: 0, show: "both" };
 const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
 const $ = id => document.getElementById(id);
@@ -611,7 +618,7 @@ scopeResize();
 /* ---------- Ajustes ---------- */
 function weightLabel(w){ return w === 0 ? "neutral" : (w < 0 ? `menos escuchadas ×${(2 ** (-w / 100)).toFixed(1)}` : `más escuchadas ×${(2 ** (w / 100)).toFixed(1)}`); }
 function syncSettings(){
-  for (const [seg, key] of [["diffSeg", "diff"], ["coverSeg", "covers"], ["bgSeg", "bg"], ["startSeg", "start"], ["gameSeg", "game"], ["streakSeg", "streak"]])
+  for (const [seg, key] of [["diffSeg", "diff"], ["coverSeg", "covers"], ["bgSeg", "bg"], ["startSeg", "start"], ["gameSeg", "game"], ["streakSeg", "streak"], ["showSeg", "show"]])
     document.querySelectorAll(`#${seg} button`).forEach(b => b.classList.toggle("active", b.dataset.v === S[key]));
   $("sPool").value = S.pool; $("vPool").textContent = S.pool;
   $("sRoundTime").value = S.roundTime; $("vRoundTime").textContent = S.roundTime + " s";
@@ -634,7 +641,7 @@ function syncSettings(){
 }
 function bindSeg(id, key){ document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = e => { e.preventDefault(); S[key] = b.dataset.v; syncSettings(); }); }
 function bindRange(id, key){ $(id).oninput = () => { S[key] = +$(id).value; syncSettings(); }; }
-bindSeg("diffSeg", "diff"); bindSeg("coverSeg", "covers"); bindSeg("bgSeg", "bg"); bindSeg("startSeg", "start"); bindSeg("gameSeg", "game"); bindSeg("streakSeg", "streak");
+bindSeg("diffSeg", "diff"); bindSeg("coverSeg", "covers"); bindSeg("bgSeg", "bg"); bindSeg("startSeg", "start"); bindSeg("gameSeg", "game"); bindSeg("streakSeg", "streak"); bindSeg("showSeg", "show");
 bindRange("sOptions", "options"); bindRange("sNext", "next"); bindRange("sClockOk", "clockOk"); bindRange("sClockBad", "clockBad");
 bindRange("sPool", "pool"); bindRange("sRoundTime", "roundTime"); bindRange("sRounds", "rounds");
 bindRange("sTotal", "total"); bindRange("sPenalty", "penalty"); bindRange("sWeight", "weight");
@@ -692,7 +699,7 @@ function updateLabel(){
 }
 function recordKey(){
   const extra = (S.options !== 4 ? `_o${S.options}` : "") + (S.streak === "yes" ? "_racha" : "") +
-    (S.game === "clock" && (S.clockOk || S.clockBad) ? `_r${S.clockOk}-${S.clockBad}` : "");
+    (S.game === "clock" && (S.clockOk || S.clockBad) ? `_r${S.clockOk}-${S.clockBad}` : "") + (S.show !== "both" ? `_v${S.show}` : "");
   return `dqms_best_${lfLabel}_${S.game}_${S.diff}${S.covers === "yes" ? "_covers" : ""}${extra}`;
 }
 function showBest(){
@@ -1162,7 +1169,13 @@ async function nextRound(){
     const b = document.createElement("button");
     b.className = "opt" + (S.covers === "yes" ? " wc" : ""); b.disabled = true;
     b.innerHTML = (S.covers === "yes" ? `<span class="th"><img alt=""></span>` : "") + `<span class="tx"><span class="k">${i + 1}</span><small></small><strong></strong></span>`;
-    b.querySelector("small").textContent = o.artist;
+    const sm = b.querySelector("small");
+    if (S.show === "title") sm.remove();
+    else {
+      sm.textContent = o.artist;
+      // el álbum llega al buscar el fragmento; se añade cuando esté
+      if (S.show === "album") resolve(o).then(() => { if (o.album && sm.isConnected) sm.textContent = `${o.artist} · ${o.album}`; }).catch(() => {});
+    }
     b.querySelector("strong").textContent = o.title;
     b.onclick = () => answer(b, o);
     b._track = o;
@@ -1360,17 +1373,17 @@ document.addEventListener("keydown", e => {
 
 /* ---------- Retos: la partida entera viaja en el enlace, sin base de datos ---------- */
 let reto = null, savedS = null;
-const DEFAULTS_RULES = { options: DEFAULTS.options, streak: DEFAULTS.streak, clockOk: DEFAULTS.clockOk, clockBad: DEFAULTS.clockBad };
+const DEFAULTS_RULES = { options: DEFAULTS.options, streak: DEFAULTS.streak, clockOk: DEFAULTS.clockOk, clockBad: DEFAULTS.clockBad, show: DEFAULTS.show };
 // ajustes que cambian la puntuación: un reto los fija y el ranking los separa
 const RULES = ["game", "rounds", "total", "roundTime", "diff", "covers", "start", "penalty", "weight"];
-const RULES2 = ["options", "streak", "clockOk", "clockBad"];   // añadidos después: solo entran si no son los de por defecto
+const RULES2 = ["options", "streak", "clockOk", "clockBad", "show"];   // añadidos después: solo entran si no son los de por defecto
 const rulesOf = o => {
   const r = {}; for (const k of RULES) r[k] = o[k];
   for (const k of RULES2) if (o[k] !== undefined && o[k] !== DEFAULTS[k]) r[k] = o[k];
   if (r.game === "rounds") { delete r.total; delete r.clockOk; delete r.clockBad; } else delete r.rounds;
   return r;
 };
-const rulesDesc = o => `${o.game === "rounds" ? o.rounds + " rondas" : "contrarreloj de " + fmtClock(o.total * 1000)} · ${o.roundTime} s · ${o.diff === "hard" ? "difícil" : "fácil"}${o.covers === "yes" ? " · carátulas" : ""}${o.penalty ? ` · −${o.penalty}` : ""}${o.weight ? " · premio " + weightLabel(o.weight) : ""}${o.options && o.options !== 4 ? ` · ${o.options} opciones` : ""}${o.streak === "yes" ? " · racha" : ""}${o.clockOk || o.clockBad ? ` · reloj +${o.clockOk || 0}/−${o.clockBad || 0} s` : ""}`;
+const rulesDesc = o => `${o.game === "rounds" ? o.rounds + " rondas" : "contrarreloj de " + fmtClock(o.total * 1000)} · ${o.roundTime} s · ${o.diff === "hard" ? "difícil" : "fácil"}${o.covers === "yes" ? " · carátulas" : ""}${o.penalty ? ` · −${o.penalty}` : ""}${o.weight ? " · premio " + weightLabel(o.weight) : ""}${o.options && o.options !== 4 ? ` · ${o.options} opciones` : ""}${o.streak === "yes" ? " · racha" : ""}${o.clockOk || o.clockBad ? ` · reloj +${o.clockOk || 0}/−${o.clockBad || 0} s` : ""}${o.show === "title" ? " · solo título" : o.show === "album" ? " · con álbum" : ""}`;
 const b64u = {
   enc: b => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
   dec: s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)),

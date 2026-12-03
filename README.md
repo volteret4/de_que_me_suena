@@ -39,12 +39,12 @@ Funcionamiento:
 ## Ajustes
 
 - **Partida**: por rondas o contrarreloj, número de rondas o tiempo total, tiempo por canción, y si tras responder espera a «Siguiente» o sigue sola a los N segundos. En contrarreloj, segundos que suma acertar y que resta fallar o agotar el tiempo (como en la app Android).
-- **Dificultad**: canciones en juego, número de opciones (2–9; con más de 4 se ven en dos columnas compactas y se responde con las teclas 1–9), opciones falsas al azar o del mismo artista, carátulas en las opciones, inicio del trozo.
+- **Dificultad**: canciones en juego, número de opciones (2–9; con más de 4 se ven en dos columnas compactas y se responde con las teclas 1–9), opciones falsas al azar o del mismo artista, carátulas en las opciones, qué se ve en cada opción (solo título, título y artista o también el álbum, como los campos visibles de la app), inicio del trozo.
 - **Puntos**: penalización por fallo, bonus por racha (+10 % por cada acierto seguido, hasta ×2, como en la app) y premio según popularidad. Popularidad y racha juntas no pasan de ×2, que es lo que admiten las reglas del ranking.
 - **Fondo**: bandas de frecuencia u osciloscopio.
 - **App**: botón para instalarla (solo aparece si se puede y aún no está instalada).
 
-Los ajustes nuevos solo entran en la clave del récord y del ranking si no tienen el valor de siempre (4 opciones, sin racha, reloj sin sumas ni restas): así las tablas y los retos de antes siguen valiendo.
+Los ajustes nuevos solo entran en la clave del récord y del ranking si no tienen el valor de siempre (4 opciones, sin racha, reloj sin sumas ni restas, título y artista): así las tablas y los retos de antes siguen valiendo.
 
 ## App (PWA)
 
