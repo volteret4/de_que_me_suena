@@ -2,17 +2,19 @@
 
 Juego web: suena un trozo de una canción y hay que acertar cuál es entre 4 opciones. Cuanto antes aciertes, más puntos.
 
-- **Canciones** (no hace falta cuenta salvo en la primera):
-  - *Mis escuchas*: `user.getTopTracks` de Last.fm (semana, mes, 3/6/12 meses o todas) o `user.getWeeklyTrackChart` entre dos fechas.
-  - *Estilos*: `tag.getTopTracks` de una o varias etiquetas, mezcladas a partes iguales; si una etiqueta tiene pocas canciones, se completa con lo más escuchado de sus artistas principales (`tag.getTopArtists`).
-  - *Un país*: `geo.getTopTracks`.
-  - *Artistas*: `artist.getTopTracks` de uno o varios artistas, mezclados. Antes de jugar, cada entrada se busca con `artist.search` y se queda en un solo artista exacto. Si hay duda (otro artista que contiene el nombre es más escuchado, como «sabina» → Joaquín Sabina, o uno diez veces más escuchado sugiere una errata), se ofrecen las opciones con sus oyentes y un botón para saltar esa entrada.
-  - *Éxitos*: `chart.getTopTracks`, lo más escuchado en todo Last.fm.
+- **Canciones** (no hace falta cuenta salvo en la primera). Por defecto salen de **ListenBrainz**, sin clave:
+  - *Mis escuchas*: `stats/user/…/recordings` (última semana, mes, trimestre, semestre o año completos, o todas) o las escuchas entre dos fechas (`user/…/listens`, hasta 15 000).
+  - *Estilos*: artistas que MusicBrainz clasifica con esa etiqueta, los 12 más escuchados en ListenBrainz, y lo más popular de cada uno (`lb-radio/artist`). Las décadas usan `lb-radio/tags` y se filtran por la fecha de publicación. Varios estilos van a partes iguales.
+  - *Un país*: ListenBrainz no lo da; son las listas oficiales «Deezer Charts» de cada país.
+  - *Artistas*: lo más escuchado de uno o varios artistas, mezclado. Antes de jugar, cada entrada se busca en MusicBrainz (con oyentes de ListenBrainz) y se queda en un solo artista exacto. Si hay duda (otro artista que contiene el nombre es más escuchado, como «sabina» → Joaquín Sabina, o uno diez veces más escuchado sugiere una errata), se ofrecen las opciones con sus oyentes y un botón para saltar esa entrada.
+  - *Éxitos*: lo más escuchado del último mes en ListenBrainz, con tres canciones por artista como mucho.
   - *Lista de Deezer*: cualquier lista pública por su enlace; trae los fragmentos incluidos.
+- **Last.fm** (opcional): en *Ajustes → Datos de escuchas* se puede cambiar a Last.fm con una API key propia (de pago); se guarda solo en el navegador. Récords y ranking no se mezclan con los de ListenBrainz.
+- **Límites**: ListenBrainz admite 30 peticiones cada 10 s y MusicBrainz una por segundo; la página espera sola cuando hace falta. `popularity/top-recordings-for-artist` y `explore/lb-radio` piden token si la respuesta no está en caché, por eso no se usan.
 - **Audio**: fragmentos de 30 s de Deezer (JSONP) y, si no hay, de iTunes.
 - **Fondo**: bandas de frecuencia (por defecto) u osciloscopio con lo que suena (Web Audio `AnalyserNode` + canvas; Deezer e iTunes sirven los fragmentos con CORS).
 - **Guardado**: ajustes, récords (uno por fuente) y canciones sin fragmento en `localStorage`.
-- **Enlaces**: la dirección guarda la fuente para compartirla: `?user=…&period=…`, `?tag=80s,synthpop`, `?country=spain`, `?artist=Radiohead,Queen`, `?chart=1`, `?playlist=<id>`.
+- **Enlaces**: la dirección guarda la fuente para compartirla: `?user=…&period=…`, `?tag=80s,synthpop`, `?country=spain`, `?artist=Radiohead,Queen`, `?chart=1`, `?playlist=<id>` (con `&fm=1` si se jugó con Last.fm).
 
 Es una página estática para GitHub Pages, sin servidor ni ficheros que subir.
 

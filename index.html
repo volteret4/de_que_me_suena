@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>¿De qué me suena?</title>
-<meta name="description" content="Suena un trozo de una canción (de tus escuchas de Last.fm, un estilo, un país, unos artistas o una lista de Deezer): adivina cuál es entre 4.">
+<meta name="description" content="Suena un trozo de una canción (de tus escuchas de ListenBrainz, un estilo, un país, unos artistas o una lista de Deezer): adivina cuál es entre 4.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="5d84fd6c-0760-4a0c-a2d0-ffabb82179f5"></script>
@@ -246,7 +246,7 @@ footer a{color:var(--muted)}
         <button data-v="deezer"><i>📋</i>Lista de Deezer</button>
       </div>
       <div data-src="user" class="lf">
-        <label>Usuario de Last.fm<input id="lfUser" name="username" placeholder="tu_usuario" autocapitalize="off" spellcheck="false"></label>
+        <label><span>Usuario de <span data-prov></span></span><input id="lfUser" name="username" placeholder="tu_usuario" autocapitalize="off" spellcheck="false"></label>
         <label>Periodo
           <select id="lfPeriod">
             <option value="7day">Última semana</option>
@@ -264,7 +264,7 @@ footer a{color:var(--muted)}
         </div>
       </div>
       <div data-src="tag" class="lf">
-        <label>Uno o varios estilos o décadas (etiquetas de Last.fm), separados por comas<input id="tagIn" placeholder="80s, synthpop, ebm…" autocapitalize="off" spellcheck="false"></label>
+        <label>Uno o varios estilos o décadas, separados por comas<input id="tagIn" placeholder="80s, synthpop, ebm…" autocapitalize="off" spellcheck="false"></label>
         <div class="chips" id="tagChips"></div>
       </div>
       <div data-src="geo" class="lf">
@@ -279,13 +279,14 @@ footer a{color:var(--muted)}
             <option value="japan">Japón</option><option value="korea, republic of">Corea del Sur</option><option value="australia">Australia</option>
           </select>
         </label>
+        <p class="hint" data-lb>Según las listas oficiales de Deezer (hasta 100 canciones).</p>
       </div>
       <div data-src="artist" class="lf">
         <label>Uno o varios artistas, separados por comas<input id="artistIn" placeholder="Radiohead, Rosalía, Queen" spellcheck="false"></label>
-        <p class="hint">Sus canciones más escuchadas en Last.fm, mezcladas.</p>
+        <p class="hint">Sus canciones más escuchadas en <span data-prov></span>, mezcladas.</p>
       </div>
       <div data-src="chart" class="lf">
-        <p class="hint">Las canciones más escuchadas ahora mismo en todo Last.fm.</p>
+        <p class="hint">Las canciones más escuchadas <span data-lb>este último mes</span><span data-fm>ahora mismo</span> en todo <span data-prov></span>.</p>
       </div>
       <div data-src="deezer" class="lf">
         <label>Enlace de una lista pública de Deezer<input id="dzIn" placeholder="https://www.deezer.com/playlist/…" autocapitalize="off" spellcheck="false"></label>
@@ -350,6 +351,18 @@ footer a{color:var(--muted)}
             <input type="range" id="sWeight" min="-100" max="100" step="10">
             <span class="ends"><span>← premia las raras</span><span>premia las conocidas →</span></span>
           </label>
+        </section>
+
+        <section class="grp">
+          <h3>Datos de escuchas</h3>
+          <div class="it">
+            <div class="seg" id="provSeg">
+              <button data-v="lb">ListenBrainz</button>
+              <button data-v="fm">Last.fm</button>
+            </div>
+            <span class="hint" data-fm>La API de Last.fm es de pago: necesitas tu propia clave. Se guarda solo en este navegador.</span>
+          </div>
+          <label class="it" data-fm>API key de Last.fm<input class="inp" id="fmKey" type="password" autocomplete="off" spellcheck="false"></label>
         </section>
 
         <section class="grp">
@@ -436,11 +449,10 @@ footer a{color:var(--muted)}
   <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
 </main>
 
-<footer>Canciones de Last.fm o Deezer · fragmentos de Deezer e iTunes · <a href="https://github.com/volteret4/de_que_me_suena">código</a></footer>
+<footer>Canciones de ListenBrainz, MusicBrainz o Deezer · fragmentos de Deezer e iTunes · <a href="https://github.com/volteret4/de_que_me_suena">código</a></footer>
 
 <script>
 const MAX_POINTS = 1000, MIN_POINTS = 100;
-const LASTFM_API_KEY = "de2f8bfff3ddd42fb7fc1c47ccfa945a";
 const DEFAULTS = { pool: 150, diff: "easy", covers: "yes", bg: "bars", start: "random", roundTime: 15, game: "rounds", rounds: 10, total: 120, penalty: 0, weight: 0 };
 const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
@@ -448,6 +460,7 @@ const $ = id => document.getElementById(id);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} } };
 const fmtClock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${s / 60 | 0}:${String(s % 60).padStart(2, "0")}`; };
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
 const fmtNum = n => n.toLocaleString("es-ES");
 // para comparar títulos: sin acentos, sin «(Remastered 2011)», «- Live», «feat.»…
 const nk = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
@@ -590,10 +603,34 @@ bindRange("sTotal", "total"); bindRange("sPenalty", "penalty"); bindRange("sWeig
 
 /* ---------- De dónde salen las canciones ---------- */
 const SOURCES = ["user", "tag", "geo", "artist", "chart", "deezer"];
-// [texto del botón, etiqueta de Last.fm]: «20s» allí son los años veinte de 1900, así que el botón pide 2020s
+// [texto del botón, etiqueta]: «20s» en Last.fm son los años veinte de 1900, así que el botón pide 2020s
 const TAGS = ["60s", "70s", "80s", "90s", "00s", "10s", ["20s", "2020s"], "rock", "pop", "indie", "hip-hop", "jazz", "metal", "punk", "soul", "funk", "disco",
   "techno", "house", "electro", "idm", "ebm", "synthpop", "ambient", "flamenco", "latin"].map(t => typeof t === "string" ? [t, t] : t);
 let src = SOURCES.includes(store.get("dqms_src")) ? store.get("dqms_src") : "user";
+
+/* ---------- ListenBrainz (por defecto) o Last.fm (con la clave de cada cual) ---------- */
+let prov = store.get("dqms_prov") === "fm" ? "fm" : "lb";
+const provName = () => prov === "fm" ? "Last.fm" : "ListenBrainz";
+const userKey = () => prov === "fm" ? "dqms_lfuser" : "dqms_lbuser";
+const fmKey = () => $("fmKey").value.trim();
+function syncProv(){
+  document.querySelectorAll("#provSeg button").forEach(b => b.classList.toggle("active", b.dataset.v === prov));
+  document.querySelectorAll("[data-prov]").forEach(x => x.textContent = provName());
+  document.querySelectorAll("[data-lb]").forEach(x => x.classList.toggle("hidden", prov !== "lb"));
+  document.querySelectorAll("[data-fm]").forEach(x => x.classList.toggle("hidden", prov !== "fm"));
+}
+function setProv(v){
+  if (v === prov) return;
+  store.set(userKey(), $("lfUser").value.trim());   // cada servicio recuerda su usuario
+  prov = v; store.set("dqms_prov", v);
+  $("lfUser").value = store.get(userKey()) || "";
+  elegidos.clear();
+  syncProv(); updateLabel();
+}
+$("fmKey").value = store.get("dqms_fmkey") || "";
+$("fmKey").oninput = () => store.set("dqms_fmkey", fmKey());
+document.querySelectorAll("#provSeg button").forEach(b => b.onclick = e => { e.preventDefault(); setProv(b.dataset.v); });
+
 const tagList = () => [...new Set($("tagIn").value.split(",").map(t => t.trim().toLowerCase()).filter(Boolean))];
 const artistList = () => [...new Map($("artistIn").value.split(",").map(a => a.trim()).filter(Boolean).map(a => [nk(a), a])).values()];
 const dzId = () => (/(?:playlist\/|^)(\d{3,})\s*$/.exec($("dzIn").value.trim().split(/[?#]/)[0]) || [])[1] || "";
@@ -637,6 +674,8 @@ function updateLabel(){
     chart: "chart",
     deezer: dzId() && `dz:${dzId()}`,
   }[src] || "";
+  // con ListenBrainz salen otras canciones que con Last.fm: ni récords ni ranking se mezclan con los de antes
+  if (lfLabel && prov === "lb" && src !== "deezer") lfLabel = "lb:" + lfLabel;
   showBest();
 }
 function recordKey(){ return `dqms_best_${lfLabel}_${S.game}_${S.diff}${S.covers === "yes" ? "_covers" : ""}`; }
@@ -651,7 +690,7 @@ $("lfPeriod").onchange = () => { $("fechas").classList.toggle("hidden", $("lfPer
 
 /* ---------- Last.fm ---------- */
 async function lfq(params){
-  const q = new URLSearchParams({ ...params, api_key: LASTFM_API_KEY, format: "json" });
+  const q = new URLSearchParams({ ...params, api_key: fmKey(), format: "json" });
   const r = await (await fetch(`https://ws.audioscrobbler.com/2.0/?${q}`)).json();
   if (r.error) throw new Error(r.error !== 6 ? r.message : params.user ? `No existe el usuario «${params.user}» en Last.fm` : `No encuentro a «${params.artist}» en Last.fm`);
   return r;
@@ -680,16 +719,198 @@ async function artistsTop(names, n){
 }
 let missing = [];
 
+/* ---------- ListenBrainz y MusicBrainz (sin clave) ---------- */
+async function lb(path, body){
+  for (let i = 0; ; i++) {
+    let r;
+    try {
+      r = await fetch("https://api.listenbrainz.org/1/" + path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    } catch { throw new Error("No se pudo conectar con ListenBrainz"); }
+    if (r.status === 429 && i < 4) { await sleep((+r.headers.get("X-RateLimit-Reset-In") || 5) * 1000 + 300); continue; }
+    if (r.status === 204) return null;
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(`ListenBrainz: ${j.error || "error " + r.status}`), { status: r.status });
+    return j;
+  }
+}
+// MusicBrainz pide como mucho una petición por segundo y responde 503 cuando está cargado
+let mbTail = Promise.resolve(), mbLast = 0;
+function mb(path){
+  return mbTail = mbTail.catch(() => {}).then(async () => {
+    for (let i = 0; i < 10; i++) {
+      await sleep(Math.max(0, mbLast + 1100 + Math.min(i, 2) * 1000 - Date.now()));
+      mbLast = Date.now();
+      let r;
+      try { r = await fetch(`https://musicbrainz.org/ws/2/${path}&fmt=json`); } catch { continue; }   // el 503 a veces llega sin CORS
+      if (r.ok) return r.json();
+      if (r.status !== 503) break;
+    }
+    throw new Error("MusicBrainz no responde ahora mismo. Prueba en un rato.");
+  });
+}
+// como Promise.all, pero de cuatro en cuatro para no pasar el límite de peticiones
+async function inTurns(items, fn){
+  const out = []; let i = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } }));
+  return out;
+}
+const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+// nombres y fecha de una lista de grabaciones [{ id, plays }], en el mismo orden
+async function lbNames(recs){
+  const meta = {};
+  for (const c of chunks(recs, 500)) Object.assign(meta, await lb("metadata/recording/", { recording_mbids: c.map(x => x.id), inc: "artist" }) || {});
+  return recs.filter(x => meta[x.id]?.recording?.name && meta[x.id].artist?.name).map(x => ({
+    artist: meta[x.id].artist.name, title: meta[x.id].recording.name, plays: x.plays, date: meta[x.id].recording.first_release_date || "", id: x.id }));
+}
+// lo más escuchado de un artista: primero solo el 20 % más popular y, si tiene poco, todo
+async function lbArtistRecs(id, per){
+  let v = [];
+  for (const begin of [80, 0]) {
+    const r = await lb(`lb-radio/artist/${id}?mode=easy&max_similar_artists=0&max_recordings_per_artist=1000&pop_begin=${begin}&pop_end=100`) || {};
+    v = Object.values(r).flat().map(x => ({ id: x.recording_mbid, plays: x.total_listen_count || 0 }));
+    if (v.length >= per * 1.4) break;
+  }
+  return v.sort((a, b) => b.plays - a.plays).slice(0, per * 2);   // de más: hay directos y reediciones repetidas
+}
+async function lbArtistsTop(ids, n){
+  const per = Math.max(10, Math.ceil(n / ids.length));
+  let fail = null;
+  const recs = await inTurns(ids, id => lbArtistRecs(id, per).catch(e => { fail = e; return []; }));
+  if (!recs.some(l => l.length)) { if (fail) throw fail; return []; }
+  const byId = new Map((await lbNames([...new Map(recs.flat().map(x => [x.id, x])).values()])).map(x => [x.id, x]));
+  return interleave(recs.map(l => {
+    const seen = new Set();
+    return l.map(x => byId.get(x.id)).filter(t => t && !seen.has(nk(clean(t.title))) && seen.add(nk(clean(t.title)))).slice(0, per);
+  }));
+}
+async function lbArtistUsers(ids){
+  const out = new Map();
+  for (const c of chunks(ids, 500)) for (const x of await lb("popularity/artist", { artist_mbids: c }) || []) out.set(x.artist_mbid, x.total_user_count || 0);
+  return out;
+}
+const lucene = s => s.replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, " ").replace(/\s+/g, " ").trim();
+const artistIds = new Map();   // nombre normalizado -> MBID del más escuchado con ese nombre
+async function lbSearchArtists(name){
+  const q = lucene(name);
+  if (!q) return [];
+  const fuzzy = q.split(" ").map(w => w.length > 3 ? w + "~" : w).join(" AND ");
+  const found = (await mb("artist?limit=100&query=" + encodeURIComponent(`artist:"${q}" OR alias:"${q}" OR artist:(${fuzzy})`))).artists || [];
+  if (!found.length) return [];
+  const users = await lbArtistUsers(found.map(a => a.id));
+  const list = found.map(a => ({ id: a.id, name: a.name, listeners: users.get(a.id) || 0 })).sort((a, b) => b.listeners - a.listeners);
+  for (const a of list) if (!artistIds.has(nk(a.name))) artistIds.set(nk(a.name), a.id);
+  return list;
+}
+// década: canciones etiquetadas en ListenBrainz, quedándose con las publicadas de verdad en esos años
+const decadeOf = t => { const m = /^(19|20)?(\d)0s$/.exec(t); return m && (m[1] ? +m[1] * 100 : +m[2] < 3 ? 2000 : 1900) + m[2] * 10; };
+async function lbDecade(year, n){
+  const tags = [`${String(year % 100).padStart(2, "0")}s`, `${year}s`];
+  const ids = [...new Set((await inTurns(tags, t => lb(`lb-radio/tags?tag=${t}&pop_begin=0&pop_end=100&count=3000`))).flat().filter(Boolean).map(x => x.recording_mbid))];
+  const recs = (await inTurns(chunks(ids, 1000), c => lb("popularity/recording", { recording_mbids: c }))).flat().filter(Boolean)
+    .map(x => ({ id: x.recording_mbid, plays: x.total_listen_count || 0, users: x.total_user_count || 0 }))
+    .sort((a, b) => b.users - a.users);
+  const out = [], rest = [], per = new Map();
+  for (const c of chunks(recs.slice(0, 1500), 500)) {
+    out.push(...(await lbNames(c)).filter(t => {
+      const y = +t.date.slice(0, 4), k = nk(t.artist);
+      if (y < year || y >= year + 10) return false;
+      per.set(k, (per.get(k) || 0) + 1);
+      if (per.get(k) <= Math.max(4, n / 25)) return true;   // sin que un solo grupo llene la década
+      rest.push(t);
+      return false;
+    }));
+    if (out.length >= n * 1.3) break;
+  }
+  return out.concat(rest);
+}
+// estilo: los artistas que MusicBrainz clasifica así, los más escuchados primero
+const TAG_ALIAS = { "hip-hop": "hip hop", synthpop: "synth-pop", "r&b": "rnb" };
+async function lbStyle(tag, n){
+  const names = [...new Set([tag, TAG_ALIAS[tag], tag.replace(/-/g, " ")].filter(Boolean))];
+  const found = (await mb("artist?limit=100&query=" + encodeURIComponent(names.map(t => `tag:"${lucene(t)}"`).join(" OR ")))).artists || [];
+  const votes = a => Math.max(0, ...(a.tags || []).filter(t => names.includes(t.name.toLowerCase())).map(t => t.count));
+  const max = Math.max(0, ...found.map(votes));
+  // las etiquetas con pocos votos son ruido (el «synthpop» de Muse), salvo en estilos pequeños
+  let arts = found.filter(a => votes(a) >= Math.max(1, Math.ceil(max * .15)));
+  if (arts.length < 8) arts = found.filter(a => votes(a) >= 1);
+  if (!arts.length) return [];
+  const users = await lbArtistUsers(arts.map(a => a.id));
+  arts = arts.sort((a, b) => (users.get(b.id) || 0) - (users.get(a.id) || 0)).slice(0, n > 200 ? 20 : 12);   // más artistas pasarían del límite de peticiones
+  return lbArtistsTop(arts.map(a => a.id), n);
+}
+const LB_RANGE = { "7day": "week", "1month": "month", "3month": "quarter", "6month": "half_yearly", "12month": "year", overall: "all_time" };
+async function lbUser(user, n){
+  const u = encodeURIComponent(user), period = $("lfPeriod").value;
+  try {
+    if (period !== "rango") {
+      const r = await lb(`stats/user/${u}/recordings?range=${LB_RANGE[period]}&count=${Math.min(1000, Math.ceil(n * 1.3))}`);
+      if (!r) throw new Error("ListenBrainz aún no ha calculado las estadísticas de ese usuario en ese periodo.");
+      return (r.payload?.recordings || []).map(t => ({ artist: t.artist_name, title: t.track_name, plays: t.listen_count || 0 }));
+    }
+    const from = new Date($("lfFrom").value + "T00:00:00").getTime() / 1000;
+    let max = Math.floor(new Date($("lfTo").value + "T23:59:59").getTime() / 1000) + 1;
+    const songs = new Map();
+    // la API da las escuchas de la más nueva a la más vieja, de mil en mil
+    for (let page = 0; page < 15; page++) {
+      const l = (await lb(`user/${u}/listens?count=1000&max_ts=${max}`)).payload?.listens || [];
+      for (const x of l) {
+        if (x.listened_at < from) continue;
+        const t = { artist: x.track_metadata.artist_name, title: x.track_metadata.track_name, plays: 0 }, k = nk(t.artist) + "|" + nk(clean(t.title));
+        if (!songs.has(k)) songs.set(k, t);
+        songs.get(k).plays++;
+      }
+      if (!l.length || l[l.length - 1].listened_at < from) break;
+      max = l[l.length - 1].listened_at;
+    }
+    return [...songs.values()].sort((a, b) => b.plays - a.plays);
+  } catch (e) {
+    if (e.status === 404) throw new Error(`No existe el usuario «${user}» en ListenBrainz`);
+    throw e;
+  }
+}
+async function lbChart(n){
+  const r = await lb("stats/sitewide/recordings?range=month&count=1000");
+  const per = new Map();   // como mucho tres por artista: si no, media lista es de un solo grupo
+  return (r?.payload?.recordings || []).filter(t => {
+    const k = t.artist_mbids?.[0] || nk(t.artist_name), mine = per.get(k) || per.set(k, new Set()).get(k), title = nk(clean(t.track_name));
+    if (mine.size >= 3 || mine.has(title)) return false;
+    return mine.add(title);
+  }).slice(0, n * 2).map(t => ({ artist: t.artist_name, title: t.track_name, plays: t.listen_count || 0 }));
+}
+// lo más escuchado por país no lo da ListenBrainz: listas oficiales «Deezer Charts»
+const DEEZER_TOP = { spain: 1116190041, mexico: 1111142361, argentina: 1279119721, colombia: 1116188451, chile: 1279119121, peru: 1362518525,
+  venezuela: 1362527605, "united states": 1313621735, canada: 1652248171, "united kingdom": 1111142221, ireland: 1313619455, france: 1109890291,
+  germany: 1111143121, italy: 1116187241, portugal: 1362519755, netherlands: 1266971851, sweden: 1313620305, brazil: 1111141961,
+  japan: 1362508955, "korea, republic of": 1362510315, australia: 1313616925 };
+async function lbTracks(n){
+  if (src === "user") return lbUser($("lfUser").value.trim(), n);
+  if (src === "geo") return fromDeezerList(DEEZER_TOP[$("geoIn").value], n);
+  if (src === "chart") return lbChart(n);
+  if (src === "artist") {
+    const names = artistList(), ids = names.map(a => artistIds.get(nk(a)));
+    missing = names.filter((_, i) => !ids[i]);
+    return lbArtistsTop([...new Set(ids.filter(Boolean))], n);
+  }
+  // estilos: a partes iguales
+  const tags = tagList(), per = Math.ceil(n / tags.length), lists = [];
+  for (const t of tags) lists.push(await (decadeOf(t) ? lbDecade(decadeOf(t), per) : lbStyle(t, per)));
+  missing = tags.filter((_, i) => !lists[i].length);
+  const list = interleave(lists.map(l => l.slice(0, Math.ceil(per * 1.3))));
+  if (!list.length) throw new Error(`No hay canciones con ${tags.length > 1 ? "esas etiquetas" : `la etiqueta «${tags[0]}»`}. Prueba con otra (en inglés suele haber más).`);
+  return list;
+}
+
 /* ---------- elegir artista: un solo artista exacto por entrada ---------- */
 // palabras normalizadas, para saber si «Joaquín Sabina» contiene «sabina» (y no confundir «Queen» con «Queens of the Stone Age»)
 const words = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
 const elegidos = new Map();   // lo que se eligió en esta sesión, para no preguntar dos veces lo mismo
-// devuelve el nombre exacto en Last.fm, null si se salta, o undefined si no existe
+// devuelve el nombre exacto, null si se salta, o undefined si no existe
 async function pickArtist(name){
   const k = nk(name);
   if (elegidos.has(k)) return elegidos.get(k);
   let found = [];
-  try { found = (await lfq({ method: "artist.search", artist: name, limit: 12 })).results?.artistmatches?.artist || []; } catch {}
+  if (prov === "lb") found = await lbSearchArtists(name);
+  else try { found = (await lfq({ method: "artist.search", artist: name, limit: 12 })).results?.artistmatches?.artist || []; } catch {}
   const seen = new Set(), cands = [];
   for (const a of found) {
     const c = { name: a.name, listeners: +a.listeners || 0 };
@@ -761,9 +982,9 @@ async function fromDeezerList(id, n){
     })));
     if (got.length < 100 || index + 100 >= (r.total || 0)) break;
   }
-  return out.sort((a, b) => b.pop - a.pop);   // las más populares primero, como en las listas de Last.fm
+  return out.sort((a, b) => b.pop - a.pop);   // las más populares primero, como en las demás listas
 }
-async function loadTracks(n){
+async function fmTracks(n){
   let list = [];
   if (src === "user") {
     const user = $("lfUser").value.trim(), period = $("lfPeriod").value;
@@ -793,7 +1014,10 @@ async function loadTracks(n){
   } else if (src === "geo") list = await lfList({ method: "geo.gettoptracks", country: $("geoIn").value }, "tracks", n);
   else if (src === "chart") list = await lfList({ method: "chart.gettoptracks" }, "tracks", n);
   else if (src === "artist") list = await artistsTop(artistList(), n);
-  else if (src === "deezer") list = await fromDeezerList(dzId(), n);
+  return list;
+}
+async function loadTracks(n){
+  const list = await (src === "deezer" ? fromDeezerList(dzId(), n) : prov === "lb" ? lbTracks(n) : fmTracks(n));
   // sin repetidos (la misma canción remasterizada cuenta como una) y sin las que ya sabemos que no tienen fragmento
   const seen = new Set(), out = [];
   for (const t of list) {
@@ -906,11 +1130,12 @@ async function startClicked(){
   if (reto) return startReto();
   const need = (cond, msg, el) => { if (cond) return false; $("err").textContent = msg; el?.focus(); return true; };
   const user = $("lfUser").value.trim();
-  if (src === "user" && (need(user, "Escribe un usuario de Last.fm", $("lfUser")) ||
+  if (src === "user" && (need(user, `Escribe un usuario de ${provName()}`, $("lfUser")) ||
       need($("lfPeriod").value !== "rango" || ($("lfFrom").value && $("lfTo").value && $("lfFrom").value <= $("lfTo").value), "Elige dos fechas, la primera antes que la segunda"))) return;
   if (src === "tag" && need(tagList().length, "Escribe un estilo o toca uno de los de abajo", $("tagIn"))) return;
   if (src === "artist" && need(artistList().length, "Escribe al menos un artista", $("artistIn"))) return;
   if (src === "deezer" && need(dzId(), "Pega el enlace de una lista de Deezer (el que termina en /playlist/ y un número)", $("dzIn"))) return;
+  if (prov === "fm" && src !== "deezer" && need(fmKey(), "Para usar Last.fm pon tu API key en Ajustes → Datos de escuchas, o vuelve a ListenBrainz")) return openPanel("settings");
   missing = [];
   scopeInit();
   audio.src = SILENCIO; audio.play().catch(() => {});     // desbloquea el audio con este clic
@@ -925,7 +1150,7 @@ async function startClicked(){
       btn.textContent = "Buscando artistas…";
       const r = await pickArtists();
       notFound = r.notFound;
-      if (!r.out.length) throw new Error(notFound.length ? `No encuentro a ${notFound.map(m => `«${m}»`).join(", ")} en Last.fm` : "No queda ningún artista: los has saltado todos.");
+      if (!r.out.length) throw new Error(notFound.length ? `No encuentro a ${notFound.map(m => `«${m}»`).join(", ")} en ${provName()}` : "No queda ningún artista: los has saltado todos.");
       btn.textContent = "Cargando canciones…";
     }
     const list = await loadTracks(S.pool);
@@ -945,7 +1170,7 @@ async function startClicked(){
     queue = queue.filter(usable);
     if (pool.length < 4 || !ready) throw new Error("No encuentro fragmentos de suficientes canciones de esa lista.");
     updateLabel();
-    if (src === "user") store.set("dqms_lfuser", user);
+    if (src === "user") store.set(userKey(), user);
     for (const [k, el] of [["tag", "tagIn"], ["geo", "geoIn"], ["artist", "artistIn"], ["dz", "dzIn"]]) store.set("dqms_" + k, $(el).value);
     store.set("dqms_seen", "1");
     // enlace para compartir la misma fuente
@@ -958,14 +1183,15 @@ async function startClicked(){
     else if (src === "artist") q.set("artist", artistList().join(","));
     else if (src === "chart") q.set("chart", "1");
     else if (src === "deezer") q.set("playlist", dzId());
+    if (prov === "fm" && src !== "deezer") q.set("fm", "1");
     history.replaceState(null, "", "?" + q);
-    playsUnit = { user: "escuchas", geo: "oyentes en el país" }[src] || "escuchas en Last.fm";
+    playsUnit = { user: "escuchas", geo: "oyentes en el país" }[src] || `escuchas en ${provName()}`;
     $("aviso").classList.add("hidden");
     if (missing.length) $("err").textContent = `No encontré ${src === "tag" ? "canciones de" : "a"} ${missing.map(m => `«${m}»`).join(", ")}; juegas con el resto.`;
     startGame(true);
   } catch (e) {
     $("aviso").classList.add("hidden");
-    $("err").textContent = e.message || "No se pudo conectar con Last.fm";
+    $("err").textContent = e.message || `No se pudo conectar con ${provName()}`;
   } finally { btn.disabled = false; btn.textContent = "Jugar"; }
 }
 
@@ -1259,7 +1485,7 @@ function srcDesc(){
   if (reto) return reto.l;
   return {
     user: `las escuchas de ${$("lfUser").value.trim()}`, tag: tagList().join(", "), geo: `lo más escuchado en ${$("geoIn").selectedOptions[0]?.text}`,
-    artist: artistList().join(", "), chart: "éxitos de Last.fm", deezer: "una lista de Deezer",
+    artist: artistList().join(", "), chart: `éxitos de ${provName()}`, deezer: "una lista de Deezer",
   }[src];
 }
 
@@ -1479,7 +1705,9 @@ document.querySelectorAll("#rkPub button").forEach(b => b.onclick = e => { e.pre
 
 (function init(){
   const q = new URLSearchParams(location.search);
-  $("lfUser").value = q.get("user") || store.get("dqms_lfuser") || "";
+  if (q.get("fm") && fmKey()) setProv("fm");   // enlace de una partida con Last.fm
+  syncProv();
+  $("lfUser").value = q.get("user") || store.get(userKey()) || "";
   if (q.get("period") && [...$("lfPeriod").options].some(o => o.value === q.get("period"))) $("lfPeriod").value = q.get("period");
   $("lfFrom").value = q.get("from") || "";
   $("lfTo").value = q.get("to") || fechaLocal(new Date());
