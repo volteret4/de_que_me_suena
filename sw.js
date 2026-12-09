@@ -1,6 +1,6 @@
 // Service worker: la página funciona como app instalable y abre aunque falle la red.
 // Las canciones, fragmentos y carátulas siempre van por la red (no se guardan aquí).
-const CACHE = "dqms-v3";
+const CACHE = "dqms-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 
 self.addEventListener("install", e => {
