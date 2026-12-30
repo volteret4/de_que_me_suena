@@ -2,7 +2,27 @@
 
 Juego web: suena un trozo de una canción y hay que acertar cuál es entre varias opciones (4 por defecto). Cuanto antes aciertes, más puntos. Se puede instalar como app.
 
+**[Instalación](#instalación)** · **[Uso](#uso)** · [Documentación](https://volteret4.github.io/docs/proyectos/de_que_me_suena/)
+
 Sigue el aspecto y las funciones de la app Android del mismo nombre, pero solo con música **online**: la del móvil y la de Navidrome/Airsonic se juegan con la app (o instalando la app en local). Las semillas sirven en las dos y la web juega los retos de la app.
+
+## Instalación
+
+No hace falta: se juega en la [versión pública](https://volteret4.github.io/de_que_me_suena/), que además se puede [instalar como app](#app-pwa). La app de Android está en [apps](https://volteret4.github.io/apps/). Para tener tu propia copia de la web:
+
+```bash
+git clone https://github.com/volteret4/de_que_me_suena.git && cd de_que_me_suena
+```
+
+```bash
+python3 -m http.server 8000
+```
+
+Se abre en <http://localhost:8000>.
+
+## Uso
+
+Abre <https://volteret4.github.io/de_que_me_suena/>, escribe tu nombre, elige un modo de juego y pulsa **Jugar**. Al terminar puedes mandar un reto a otra persona con un enlace. En una copia local se juega igual.
 
 ## Pantallas
 
@@ -74,9 +94,3 @@ Se puede instalar como app (`manifest.webmanifest`, `sw.js`, iconos en `icons/`,
 ## Enlaces
 
 La dirección guarda la fuente para compartirla: `?user=…&period=…`, `?tag=rock,shoegaze`, `?decade=80s,90s`, `?country=spain`, `?artist=Radiohead,Queen`, `?chart=1`, `?playlist=<id>`, `?album=<id>`. Además `?s=dqms-semilla:…` (semilla) y `?reto=…` (reto).
-
-## Probar en local
-
-```bash
-python3 -m http.server 8000
-```
